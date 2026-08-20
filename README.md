@@ -16,6 +16,8 @@ Not a HotSpot clone. Sparse pills, not dense Grid boxes. Not a second raid curso
 ## Use
 
 - Thin class hairline, low-opacity HP fill, incoming heals as a lighter wash.
+- Party pills or a combat-frozen raid grid (10–40). One node per unit.
+- Up to three class-aware aura sockets (filled = your HoT is up).
 - Out of range fades the whole pill. Dead is a single hairline. Offline shows `DC`.
 - `/nimbus` or `/nm` opens setup. `/nm reset` recenters. `/nm lock` toggles drag.
 - Bind **Nimbus → Jump to need** to a Deck paddle. It snaps the halo (and ConsolePort’s cursor) to a dispellable or injured ally.

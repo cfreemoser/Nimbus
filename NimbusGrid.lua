@@ -218,6 +218,20 @@ local function MakeCell(index, unit)
 	visual.pulseRight:SetPoint("BOTTOMRIGHT", 1, 0)
 	visual.pulse = { visual.pulseTop, visual.pulseBot, visual.pulseLeft, visual.pulseRight }
 
+	visual.sockets = {}
+	for si = 1, 3 do
+		local sock = visual:CreateTexture(nil, "OVERLAY")
+		sock:SetSize(6, 6)
+		sock:SetPoint("BOTTOMLEFT", 8 + (si - 1) * 9, 4)
+		sock:SetColorTexture(0.82, 0.82, 0.84, 0)
+		sock:Hide()
+		visual.sockets[si] = sock
+	end
+	visual.sockTime = visual:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	visual.sockTime:SetPoint("BOTTOMRIGHT", -6, 3)
+	visual.sockTime:SetTextColor(0.90, 0.88, 0.82, 0.85)
+	visual.sockTime:Hide()
+
 	shownHP[unit] = 1
 	cells[index] = cell
 	cellsByUnit[unit] = cell
@@ -228,7 +242,8 @@ function addon.CreateGrid()
 	if #cells > 0 then
 		return
 	end
-	for i, unit in ipairs(addon.PARTY_UNITS) do
+	for i = 1, addon.MAX_CELLS do
+		local unit = addon.PARTY_UNITS[i] or ("raid" .. i)
 		MakeCell(i, unit)
 	end
 	NimbusHost:SetWidth(addon.CELL_W)
@@ -285,7 +300,7 @@ function addon.PaintCell(cell, dt)
 	end
 	shownHP[unit] = cur
 
-	local innerW = addon.CELL_W - 4
+	local innerW = (cell:GetWidth() or addon.CELL_W) - 4
 	visual.fill:SetWidth(math.max(1, innerW * cur))
 
 	if inc > 0 and incFrac > cur then
@@ -348,10 +363,15 @@ function addon.PaintCell(cell, dt)
 	end
 
 	if db.showNames then
-		visual.name:SetText(TruncateName(UnitName(unit), 14))
+		local maxChars = (cell:GetWidth() or addon.CELL_W) < 130 and 8 or 14
+		visual.name:SetText(TruncateName(UnitName(unit), maxChars))
 		visual.name:Show()
 	else
 		visual.name:Hide()
+	end
+
+	if addon.PaintSockets then
+		addon.PaintSockets(cell)
 	end
 
 	if not connected then
@@ -421,6 +441,103 @@ function addon.UpdateVisibility()
 	addon.UpdateHealthyDim()
 end
 
+local function Watch(cell, on)
+	if on then
+		if RegisterUnitWatch then
+			RegisterUnitWatch(cell)
+		end
+	else
+		if UnregisterUnitWatch then
+			UnregisterUnitWatch(cell)
+		end
+		cell:Hide()
+	end
+end
+
+local function RaidCap()
+	local n = addon.RaidSize and addon.RaidSize() or 0
+	if n <= 10 then return 10 end
+	if n <= 15 then return 15 end
+	if n <= 20 then return 20 end
+	if n <= 25 then return 25 end
+	return 40
+end
+
+local function LayoutParty()
+	wipe(cellsByUnit)
+	local y = 0
+	local shown = 0
+	for i = 1, addon.MAX_CELLS do
+		local cell = cells[i]
+		Watch(cell, false)
+		if i <= 5 then
+			local unit = addon.PARTY_UNITS[i]
+			cell.unitId = unit
+			cell:SetAttribute("unit", unit)
+			cell:SetSize(addon.CELL_W, addon.CELL_H)
+			cellsByUnit[unit] = cell
+			if UnitExists(unit) and (unit ~= "player" or addon.ShouldShowGrid()) then
+				cell:ClearAllPoints()
+				cell:SetPoint("TOPLEFT", NimbusHost, "TOPLEFT", 0, y)
+				Watch(cell, true)
+				cell:Show()
+				y = y - (addon.CELL_H + addon.CELL_GAP)
+				shown = shown + 1
+			else
+				cell:Hide()
+			end
+		else
+			cell:SetAttribute("unit", nil)
+			cell:Hide()
+		end
+	end
+	NimbusHost:SetWidth(addon.CELL_W)
+	if shown == 0 then
+		NimbusHost:Hide()
+	else
+		NimbusHost:SetHeight(shown * addon.CELL_H + math.max(0, shown - 1) * addon.CELL_GAP)
+		NimbusHost:Show()
+	end
+end
+
+local function LayoutRaid()
+	wipe(cellsByUnit)
+	local cap = RaidCap()
+	local cols = math.ceil(cap / 5)
+	local w, h = addon.RAID_CELL_W, addon.RAID_CELL_H
+	if cap >= 40 then
+		w, h = 96, 28
+	elseif cap >= 25 then
+		w, h = 108, 32
+	end
+	local gap, groupGap = addon.RAID_GAP, addon.RAID_GROUP_GAP
+	for i = 1, addon.MAX_CELLS do
+		local cell = cells[i]
+		Watch(cell, false)
+		if i <= cap then
+			local unit = "raid" .. i
+			cell.unitId = unit
+			cell:SetAttribute("unit", unit)
+			cell:SetSize(w, h)
+			cellsByUnit[unit] = cell
+			if UnitExists(unit) and UnitIsUnit(unit, "player") then
+				cellsByUnit["player"] = cell
+			end
+			local col = math.floor((i - 1) / 5)
+			local row = (i - 1) % 5
+			cell:ClearAllPoints()
+			cell:SetPoint("TOPLEFT", NimbusHost, "TOPLEFT", col * (w + groupGap), -row * (h + gap))
+			Watch(cell, true)
+		else
+			cell:SetAttribute("unit", nil)
+			cell:Hide()
+		end
+	end
+	NimbusHost:SetWidth(cols * w + math.max(0, cols - 1) * groupGap)
+	NimbusHost:SetHeight(5 * h + 4 * gap)
+	NimbusHost:Show()
+end
+
 function addon.LayoutGrid()
 	if InCombatLockdown() then
 		addon.pendingLayout = true
@@ -429,26 +546,10 @@ function addon.LayoutGrid()
 	if #cells == 0 then
 		return
 	end
-	local y = 0
-	local shown = 0
-	for i, unit in ipairs(addon.PARTY_UNITS) do
-		local cell = cells[i]
-		if UnitExists(unit) and (unit ~= "player" or addon.ShouldShowGrid()) then
-			cell:Show()
-			cell:ClearAllPoints()
-			cell:SetPoint("TOPLEFT", NimbusHost, "TOPLEFT", 0, y)
-			cell:SetAttribute("unit", unit)
-			y = y - (addon.CELL_H + addon.CELL_GAP)
-			shown = shown + 1
-		else
-			cell:Hide()
-		end
-	end
-	if shown == 0 then
-		NimbusHost:Hide()
+	if addon.InRaid and addon.InRaid() then
+		LayoutRaid()
 	else
-		NimbusHost:SetHeight(shown * addon.CELL_H + math.max(0, shown - 1) * addon.CELL_GAP)
-		NimbusHost:Show()
+		LayoutParty()
 	end
 	addon.PaintAll()
 	if addon.BindJump then

@@ -15,5 +15,6 @@ Nimbus.lua
 NimbusGrid.lua
 NimbusCursor.lua
 NimbusNeed.lua
+NimbusAuras.lua
 NimbusBlizzard.lua
 NimbusConfig.lua

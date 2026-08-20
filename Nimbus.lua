@@ -13,10 +13,15 @@ BINDING_HEADER_NIMBUS = "Nimbus"
 BINDING_NAME_NIMBUS_JUMPNEED = "Jump to need"
 
 addon.PARTY_UNITS = { "player", "party1", "party2", "party3", "party4" }
+addon.MAX_CELLS = 40
 
 addon.CELL_W = 176
 addon.CELL_H = 44
 addon.CELL_GAP = 10
+addon.RAID_CELL_W = 118
+addon.RAID_CELL_H = 34
+addon.RAID_GAP = 6
+addon.RAID_GROUP_GAP = 10
 
 local defaults = {
 	locked = false,
@@ -61,6 +66,26 @@ end
 
 function addon.InGroup()
 	return IsInGroup and IsInGroup() or GetNumPartyMembers and (GetNumPartyMembers() > 0) or GetNumRaidMembers and (GetNumRaidMembers() > 0)
+end
+
+function addon.InRaid()
+	if IsInRaid then
+		return IsInRaid()
+	end
+	if GetNumRaidMembers then
+		return GetNumRaidMembers() > 0
+	end
+	return false
+end
+
+function addon.RaidSize()
+	if GetNumGroupMembers and addon.InRaid() then
+		return GetNumGroupMembers()
+	end
+	if GetNumRaidMembers then
+		return GetNumRaidMembers() or 0
+	end
+	return 0
 end
 
 local function NumParty()
@@ -214,6 +239,9 @@ function addon:PLAYER_LOGIN()
 	if addon.InitNeed then
 		addon.InitNeed()
 	end
+	if addon.RefreshSockets then
+		addon.RefreshSockets()
+	end
 	addon.QueueLayout()
 	if addon.StartTicker then
 		addon.StartTicker()
@@ -295,6 +323,9 @@ end
 function addon:SPELLS_CHANGED()
 	if addon.RefreshDispelTypes then
 		addon.RefreshDispelTypes()
+	end
+	if addon.RefreshSockets then
+		addon.RefreshSockets()
 	end
 end
 

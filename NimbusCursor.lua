@@ -89,7 +89,7 @@ function addon.PlaceHalo(cell)
 	addon.focusedCell = cell
 	halo:ClearAllPoints()
 	halo:SetPoint("CENTER", cell, "CENTER", 0, 0)
-	halo:SetSize(addon.CELL_W + 10, addon.CELL_H + 10)
+	halo:SetSize((cell:GetWidth() or addon.CELL_W) + 10, (cell:GetHeight() or addon.CELL_H) + 10)
 	halo:Show()
 
 	local unit = cell.unitId

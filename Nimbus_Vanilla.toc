@@ -1,0 +1,18 @@
+## Interface: 11509
+## Title: Nimbus
+## Notes: A quiet halo for the people who need you. Party frames for ConsolePort / Steam Deck.
+## Author: freemoser
+## Version: 0.1.0
+## DefaultState: enabled
+## OptionalDeps: ConsolePort
+## SavedVariables: NimbusDB
+## X-Category: UnitFrame
+## IconTexture: Interface\Icons\Spell_Holy_PowerWordShield
+
+Bindings.xml
+Nimbus.xml
+Nimbus.lua
+NimbusGrid.lua
+NimbusCursor.lua
+NimbusBlizzard.lua
+NimbusConfig.lua

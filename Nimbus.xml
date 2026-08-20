@@ -1,0 +1,35 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+
+	<Frame name="NimbusHost" parent="UIParent" frameStrata="MEDIUM" enableMouse="true" movable="true" hidden="true">
+		<Size x="184" y="250"/>
+		<Anchors>
+			<Anchor point="BOTTOMLEFT" x="24" y="210"/>
+		</Anchors>
+		<Scripts>
+			<OnLoad>
+				self:RegisterForDrag("LeftButton")
+				self:SetClampedToScreen(true)
+			</OnLoad>
+			<OnDragStart>
+				Nimbus.OnDragStart(self)
+			</OnDragStart>
+			<OnDragStop>
+				Nimbus.OnDragStop(self)
+			</OnDragStop>
+		</Scripts>
+	</Frame>
+
+	<Frame name="NimbusSetup" parent="UIParent" frameStrata="DIALOG" enableMouse="true" movable="true" hidden="true">
+		<Size x="360" y="420"/>
+		<Anchors>
+			<Anchor point="CENTER"/>
+		</Anchors>
+		<Scripts>
+			<OnLoad>
+				tinsert(UISpecialFrames, "NimbusSetup")
+				self:SetClampedToScreen(true)
+			</OnLoad>
+		</Scripts>
+	</Frame>
+</Ui>

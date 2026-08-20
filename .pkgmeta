@@ -1,0 +1,6 @@
+package-as: Nimbus
+enable-nolib-creation: no
+
+ignore:
+  - README.md
+  - docs

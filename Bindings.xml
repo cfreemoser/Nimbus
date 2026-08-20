@@ -1,5 +1,4 @@
 <Bindings>
 	<Binding name="NIMBUS_JUMPNEED" header="NIMBUS" category="Nimbus">
-		Nimbus.JumpToNeed()
 	</Binding>
 </Bindings>

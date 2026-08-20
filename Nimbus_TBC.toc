@@ -14,5 +14,6 @@ Nimbus.xml
 Nimbus.lua
 NimbusGrid.lua
 NimbusCursor.lua
+NimbusNeed.lua
 NimbusBlizzard.lua
 NimbusConfig.lua

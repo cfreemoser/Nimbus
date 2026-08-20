@@ -194,6 +194,30 @@ local function MakeCell(index, unit)
 	visual.status:SetTextColor(0.70, 0.70, 0.72, 0.85)
 	visual.status:SetText("")
 
+	local function PulseEdge()
+		local t = visual:CreateTexture(nil, "OVERLAY")
+		t:SetColorTexture(0.62, 0.32, 0.95, 0)
+		t:SetDrawLayer("OVERLAY", 6)
+		return t
+	end
+	visual.pulseTop = PulseEdge()
+	visual.pulseTop:SetHeight(2)
+	visual.pulseTop:SetPoint("TOPLEFT", 0, 1)
+	visual.pulseTop:SetPoint("TOPRIGHT", 0, 1)
+	visual.pulseBot = PulseEdge()
+	visual.pulseBot:SetHeight(2)
+	visual.pulseBot:SetPoint("BOTTOMLEFT", 0, -1)
+	visual.pulseBot:SetPoint("BOTTOMRIGHT", 0, -1)
+	visual.pulseLeft = PulseEdge()
+	visual.pulseLeft:SetWidth(2)
+	visual.pulseLeft:SetPoint("TOPLEFT", -1, 0)
+	visual.pulseLeft:SetPoint("BOTTOMLEFT", -1, 0)
+	visual.pulseRight = PulseEdge()
+	visual.pulseRight:SetWidth(2)
+	visual.pulseRight:SetPoint("TOPRIGHT", 1, 0)
+	visual.pulseRight:SetPoint("BOTTOMRIGHT", 1, 0)
+	visual.pulse = { visual.pulseTop, visual.pulseBot, visual.pulseLeft, visual.pulseRight }
+
 	shownHP[unit] = 1
 	cells[index] = cell
 	cellsByUnit[unit] = cell
@@ -285,6 +309,22 @@ function addon.PaintCell(cell, dt)
 	local connected = UnitIsConnected(unit)
 	local inRange = addon.UnitInHealRange(unit)
 	local focused = addon.focusedCell == cell
+	local needsDispel = addon.UnitNeedsDispel and addon.UnitNeedsDispel(unit)
+	cell.needsDispel = needsDispel
+
+	if visual.pulse then
+		if needsDispel and not dead then
+			local a = 0.30 + 0.65 * math.abs(math.sin(GetTime() * 6))
+			for i = 1, #visual.pulse do
+				visual.pulse[i]:SetColorTexture(0.62, 0.32, 0.95, a)
+				visual.pulse[i]:Show()
+			end
+		else
+			for i = 1, #visual.pulse do
+				visual.pulse[i]:SetColorTexture(0.62, 0.32, 0.95, 0)
+			end
+		end
+	end
 
 	if dead then
 		visual.fill:SetColorTexture(0.38, 0.38, 0.40, 0.35)
@@ -334,7 +374,7 @@ function addon.PaintCell(cell, dt)
 	if not inRange and not dead then
 		alpha = RANGE_FADE
 	end
-	if db.dimHealthy and frac > 0.95 and not dead and connected and not focused then
+	if db.dimHealthy and frac > 0.95 and not dead and connected and not focused and not needsDispel then
 		alpha = alpha * 0.72
 	end
 	visual:SetAlpha(alpha)
@@ -411,6 +451,9 @@ function addon.LayoutGrid()
 		NimbusHost:Show()
 	end
 	addon.PaintAll()
+	if addon.BindJump then
+		addon.BindJump()
+	end
 end
 
 function addon.StartTicker()
@@ -423,6 +466,9 @@ function addon.StartTicker()
 		addon.TickCursor(elapsed)
 		if acc >= 0.05 then
 			addon.PaintAll(acc)
+			if addon.UpdateNeedTarget then
+				addon.UpdateNeedTarget()
+			end
 			acc = 0
 		end
 	end)

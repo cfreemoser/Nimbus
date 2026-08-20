@@ -159,6 +159,9 @@ function addon:ADDON_LOADED(name)
 		if addon.MuteConsolePortCursor then
 			addon.MuteConsolePortCursor()
 		end
+		if addon.BindJump then
+			addon.BindJump()
+		end
 		return
 	end
 	if name ~= "Nimbus" then
@@ -190,6 +193,11 @@ function addon:ADDON_LOADED(name)
 	pcall(events.RegisterEvent, events, "UNIT_ABSORB_AMOUNT_CHANGED")
 	pcall(events.RegisterEvent, events, "UNIT_IN_RANGE_UPDATE")
 	pcall(events.RegisterEvent, events, "UNIT_DISTANCE_CHECK_UPDATE")
+	pcall(events.RegisterEvent, events, "UNIT_AURA")
+	pcall(events.RegisterEvent, events, "SPELLS_CHANGED")
+	pcall(events.RegisterEvent, events, "UPDATE_BINDINGS")
+	pcall(events.RegisterEvent, events, "PLAYER_TALENT_UPDATE")
+	pcall(events.RegisterEvent, events, "CHARACTER_POINTS_CHANGED")
 end
 
 function addon:PLAYER_LOGIN()
@@ -202,6 +210,9 @@ function addon:PLAYER_LOGIN()
 	end
 	if addon.InitCursor then
 		addon.InitCursor()
+	end
+	if addon.InitNeed then
+		addon.InitNeed()
 	end
 	addon.QueueLayout()
 	if addon.StartTicker then
@@ -232,6 +243,9 @@ function addon:PLAYER_REGEN_ENABLED()
 	end
 	if DB and DB.hideBlizzard and addon.HideBlizzardFrames then
 		addon.HideBlizzardFrames()
+	end
+	if addon.BindJump then
+		addon.BindJump()
 	end
 end
 
@@ -268,3 +282,27 @@ end
 
 addon.PLAYER_ALIVE = addon.PLAYER_DEAD
 addon.PLAYER_UNGHOST = addon.PLAYER_DEAD
+
+function addon:UNIT_AURA(unit)
+	if addon.PaintUnit then
+		addon.PaintUnit(unit)
+	end
+	if addon.UpdateNeedTarget then
+		addon.UpdateNeedTarget()
+	end
+end
+
+function addon:SPELLS_CHANGED()
+	if addon.RefreshDispelTypes then
+		addon.RefreshDispelTypes()
+	end
+end
+
+addon.PLAYER_TALENT_UPDATE = addon.SPELLS_CHANGED
+addon.CHARACTER_POINTS_CHANGED = addon.SPELLS_CHANGED
+
+function addon:UPDATE_BINDINGS()
+	if addon.BindJump then
+		addon.BindJump()
+	end
+end
